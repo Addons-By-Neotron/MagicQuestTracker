@@ -525,3 +525,5 @@ L["A TomTom waypoint you set for a quest (ctrl-click or its icon) now moves alon
 L["(Needs the TomTom addon, which isn't installed.)"] = "(Requer o addon TomTom, que não está instalado.)"
 L["Show %s"] = "Mostrar %s"
 L["Show %s on the bar whenever you have two %s and one %s, with or without its quest. It's hidden while on cooldown."] = "Mostra %s na barra sempre que você tiver dois %s e um %s, com ou sem a missão. Fica oculto durante a recarga."
+L["Wowhead link"] = "Link do Wowhead"
+L["Press Ctrl-C to copy the Wowhead link."] = "Pressione Ctrl-C para copiar o link do Wowhead."

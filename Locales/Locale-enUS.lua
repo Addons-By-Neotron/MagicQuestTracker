@@ -527,3 +527,5 @@ L["A TomTom waypoint you set for a quest (ctrl-click or its icon) now moves alon
 L["(Needs the TomTom addon, which isn't installed.)"] = true
 L["Show %s"] = true
 L["Show %s on the bar whenever you have two %s and one %s, with or without its quest. It's hidden while on cooldown."] = true
+L["Wowhead link"] = true
+L["Press Ctrl-C to copy the Wowhead link."] = true

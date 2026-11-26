@@ -2178,6 +2178,27 @@ local function ShowQuestsHeaderMenu(owner)
    end)
 end
 
+-- Shows the quest's Wowhead link in a box to copy (the game can't open URLs).
+local function ShowWowheadLink(questID, title)
+   local url = format("https://www.wowhead.com/%squest=%d", mod.IS_FOREVER and "forever/" or "", questID)
+   local locale = GetLocale()
+   if title and (locale == "enUS" or locale == "enGB") then
+      local slug = title:lower():gsub("[^%w]+", "-"):gsub("^%-+", ""):gsub("%-+$", "")
+      if slug ~= "" then url = url .. "/" .. slug end
+   end
+   mod:ShowInputDialog({
+      text = L["Press Ctrl-C to copy the Wowhead link."],
+      default = url,
+      acceptText = CLOSE or L["Close"],
+      cancelText = false,
+      sound = false,
+   })
+end
+
+local function AddWowheadButton(root, questID, title)
+   root:CreateButton(L["Wowhead link"], function() ShowWowheadLink(questID, title) end)
+end
+
 local function ShowTaskMenu(owner, quest)
    local questID = quest.questID
    mod:ShowContextMenu(owner, function(_, root)
@@ -2194,6 +2215,7 @@ local function ShowTaskMenu(owner, quest)
             ToggleQuestWatch(questID, true)
          end)
       end
+      AddWowheadButton(root, questID, quest.title)
    end)
 end
 
@@ -2236,6 +2258,8 @@ local function ShowQuestMenu(owner, quest)
             AbandonQuest(questID)
          end)
       end
+
+      AddWowheadButton(root, questID, C_QuestLog.GetTitleForQuestID(questID))
    end)
 end
 
