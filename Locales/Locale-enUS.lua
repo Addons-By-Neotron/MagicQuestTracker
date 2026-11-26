@@ -525,5 +525,5 @@ L["TomTom waypoint follows focus"] = true
 L["When the focused quest has the TomTom waypoint you set, move the waypoint along as the quest moves on: to the next objective area, then to the turn-in."] = true
 L["A TomTom waypoint you set for a quest (ctrl-click or its icon) now moves along while that quest is focused: to the next objective area, then to the turn-in once it's complete. It's on by default; turn it off here or in the settings."] = true
 L["(Needs the TomTom addon, which isn't installed.)"] = true
-L["Show Evergreen Pouch"] = true
-L["Show the Evergreen Pouch on the bar whenever you have two Un'Goro Soil and a Packet of Tharlendris Seeds, with or without its quest. It's hidden while on cooldown."] = true
+L["Show %s"] = true
+L["Show %s on the bar whenever you have two %s and one %s, with or without its quest. It's hidden while on cooldown."] = true

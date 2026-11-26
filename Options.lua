@@ -262,6 +262,14 @@ end
 
 local METERS_PER_YARD = 0.9144
 
+--- An item's name in the game's language, or `fallback` until it's cached
+--- (asks the game to load it).
+local function ItemName(itemID, fallback)
+   local name = C_Item.GetItemNameByID(itemID)
+   if not name and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(itemID) end
+   return name or fallback
+end
+
 local function UsesMeters()
    local units = mod.db.profile.distanceUnits
    return units == "meters" or units == "metric"
@@ -1031,8 +1039,13 @@ local function BuildOptions()
                         },
                         questBarReagentItems = {
                            type = "toggle",
-                           name = L["Show Evergreen Pouch"],
-                           desc = L["Show the Evergreen Pouch on the bar whenever you have two Un'Goro Soil and a Packet of Tharlendris Seeds, with or without its quest. It's hidden while on cooldown."],
+                           -- Item names from the game, in its language (English until cached).
+                           name = function() return format(L["Show %s"], ItemName(11020, "Evergreen Pouch")) end,
+                           desc = function()
+                              return format(L["Show %s on the bar whenever you have two %s and one %s, with or without its quest. It's hidden while on cooldown."],
+                                 ItemName(11020, "Evergreen Pouch"), ItemName(11018, "Un'Goro Soil"),
+                                 ItemName(11022, "Packet of Tharlendris Seeds"))
+                           end,
                            order = 6,
                            width = "full",
                         },
