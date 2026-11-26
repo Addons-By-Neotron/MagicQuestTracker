@@ -184,7 +184,9 @@ mod.defaults = {
       showPlayButton = false, -- Spoken Quests voiceover play button (Forever)
       kerzoQuestLog = true,   -- left-click opens quests in Kerzo Classic Quest Log, when loaded
       mapQuestClicks = false, -- left-click opens Blizzard's map from addon code (taints it; confirmed in a dialog)
-      buttonsOnHover = false, -- POI, find group and play buttons only while the mouse is over the tracker      questBar = false,       -- separate quest item bar (QuestBar.lua)
+      buttonsOnHover = false, -- POI, find group and play buttons only while the mouse is over the tracker
+      questBar = false,       -- separate quest item bar (QuestBar.lua)
+      questBarReagentItems = true, -- Evergreen Pouch on the bar while you have its reagents, quest or not
       questBarButtons = 5,
       questBarSpacing = 4,
       questBarVertical = false,

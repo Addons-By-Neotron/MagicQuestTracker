@@ -1029,6 +1029,13 @@ local function BuildOptions()
                               mod:ApplyQuestBarLayout()
                            end,
                         },
+                        questBarReagentItems = {
+                           type = "toggle",
+                           name = L["Show Evergreen Pouch"],
+                           desc = L["Show the Evergreen Pouch on the bar whenever you have two Un'Goro Soil and a Packet of Tharlendris Seeds, with or without its quest. It's hidden while on cooldown."],
+                           order = 6,
+                           width = "full",
+                        },
                      },
                   },
                },

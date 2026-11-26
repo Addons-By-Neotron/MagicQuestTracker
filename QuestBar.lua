@@ -273,6 +273,25 @@ function mod:ApplyQuestBarLayout()
 end
 
 -- Fills `entries` with the usable quest items in the log, in log order.
+-- Items shown while you have their reagents, with or without a quest, and
+-- hidden while on cooldown: { [itemID] = { [reagentID] = count } }.
+local REAGENT_ITEMS = {
+   [11020] = { [11018] = 2, [11022] = 1 },  -- Evergreen Pouch: Un'Goro Soil, Packet of Tharlendris Seeds
+}
+
+local function OnCooldown(itemID)
+   if not (C_Container and C_Container.GetItemCooldown) then return false end
+   local start, duration = C_Container.GetItemCooldown(itemID)
+   return start and start > 0 and duration and duration > 2 or false  -- not just the GCD
+end
+
+local function HasReagents(reagents)
+   for reagentID, count in pairs(reagents) do
+      if C_Item.GetItemCount(reagentID) < count then return false end
+   end
+   return true
+end
+
 local function CollectItems()
    mod.ResetBagQuestItems()
    local count = 0
@@ -297,6 +316,9 @@ local function CollectItems()
             or (distance and distance <= maxDistance)
             or (not distance and (headerHere or (useOnMap and info.isOnMap)
                or (itemID and mod.HasObjectiveInZone(info.questID, zoneNames))))
+         if itemID and REAGENT_ITEMS[itemID] and OnCooldown(itemID) then
+            itemID = nil
+         end
          if itemID and near then
             count = count + 1
             local entry = entries[count] or {}
@@ -308,6 +330,23 @@ local function CollectItems()
             entry.itemFromBags = fromBags
             entry.distance = distance
          end
+      end
+   end
+   for itemID, reagents in pairs(mod.db.profile.questBarReagentItems and REAGENT_ITEMS or {}) do
+      local shown
+      for i = 1, count do
+         if entries[i].itemID == itemID then shown = true break end
+      end
+      if not shown and C_Item.GetItemCount(itemID) > 0 and HasReagents(reagents) and not OnCooldown(itemID) then
+         count = count + 1
+         local entry = entries[count] or {}
+         entries[count] = entry
+         entry.questID = nil
+         entry.itemID = itemID
+         entry.itemTexture = C_Item.GetItemIconByID(itemID)
+         entry.itemCharges = nil
+         entry.itemFromBags = true
+         entry.distance = nil
       end
    end
    for i = count + 1, #entries do entries[i] = nil end
