@@ -529,3 +529,7 @@ L["Show %s"] = true
 L["Show %s on the bar whenever you have two %s and one %s, with or without its quest. It's hidden while on cooldown."] = true
 L["Wowhead link"] = true
 L["Press Ctrl-C to copy the Wowhead link."] = true
+L["Wowhead links"] = true
+L["Right-click a quest and pick Wowhead link to get a link to the quest on Wowhead, ready to copy."] = true
+L["Un'Goro herb pouch on the quest bar"] = true
+L["The pouch that turns Un'Goro Soil and seeds into herb casings now shows on the quest item bar whenever you have what it needs, with or without its quest. It hides while on cooldown."] = true

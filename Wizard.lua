@@ -1051,6 +1051,14 @@ local WHATS_NEW = {
       function(value) mod:SetWizardOption("tomtomFollowFocus", value) end,
       function() return mod:HasTomTom() end,
       needs = L["(Needs the TomTom addon, which isn't installed.)"] },
+   { L["Wowhead links"],
+      L["Right-click a quest and pick Wowhead link to get a link to the quest on Wowhead, ready to copy."] },
+   { L["Un'Goro herb pouch on the quest bar"],
+      L["The pouch that turns Un'Goro Soil and seeds into herb casings now shows on the quest item bar whenever you have what it needs, with or without its quest. It hides while on cooldown."],
+      function() return mod:GetWizardOption("questBarReagentItems") end,
+      function(value) mod:SetWizardOption("questBarReagentItems", value) end,
+      nil,
+      function() return mod.IS_FOREVER end },
 }
 
 local LATEST_ID = #WHATS_NEW
