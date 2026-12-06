@@ -128,11 +128,18 @@ end
 --- is added again once the location changes.
 function mod:UpdateFocusWaypoint()
    local questID = self.tomtomQuestID
-   if not (questID and self.db.profile.tomtomFollowFocus and self:HasTomTom()) then return end
-   if self:GetFocusedQuestID() ~= questID or not C_QuestLog.GetLogIndexForQuestID(questID) then
-      self.tomtomQuestID = nil  -- focus moved on, or turned in
+   if not (questID and self:HasTomTom()) then return end
+   if not C_QuestLog.GetLogIndexForQuestID(questID) then
+      -- Turned in or abandoned: the waypoint has nowhere to lead.
+      if self.tomtomWaypoint and TomTom.RemoveWaypoint
+         and (not TomTom.IsValidWaypoint or TomTom:IsValidWaypoint(self.tomtomWaypoint)) then
+         TomTom:RemoveWaypoint(self.tomtomWaypoint)
+      end
+      self.tomtomQuestID, self.tomtomWaypoint, self.tomtomLocation = nil, nil, nil
       return
    end
+   -- Follow only while the quest stays focused (the waypoint stays either way).
+   if not self.db.profile.tomtomFollowFocus or self:GetFocusedQuestID() ~= questID then return end
    local quest = { questID = questID, title = C_QuestLog.GetTitleForQuestID(questID),
       zoneName = self.GetQuestHeader(questID) }
    local location = self:GetQuestLocation(quest)
