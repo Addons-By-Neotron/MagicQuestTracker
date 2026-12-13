@@ -20,6 +20,7 @@ TablePool.lua
 ItemButtons.lua
 Direction.lua
 Waypoint.lua
+DungeonBosses.lua
 Data.lua
 Themes.lua
 Menu.lua

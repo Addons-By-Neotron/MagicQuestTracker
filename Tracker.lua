@@ -1724,27 +1724,28 @@ function mod:RenderScenario(scenario, profile)
       AddWidgetBlock("stage", scenario.widgetSetID, spacing.objectiveSpacing)
    end
    RenderObjectives(scenario, scenario.criteria, OBJECTIVE_INDENT, profile)
-   -- Dungeon run stats (Forever): a block of their own below the bosses.
+   AddWidgetBlock("top", SCENARIO_TRACKER_TOP_WIDGET_SET, spacing.objectiveSpacing)
+   for _, bonus in ipairs(scenario.bonus) do
+      AddLine("scenario", bonus, bonus.name or "", "quest", QUEST_INDENT, spacing.questSpacing, titleColor)
+      RenderObjectives(bonus, bonus.criteria, OBJECTIVE_INDENT, profile)
+   end
+   -- Dungeon run stats (Forever): a block of their own last, below the bosses and rares.
    if scenario.stats and #scenario.stats > 0 then
-      for i, stat in ipairs(scenario.stats) do
+      AddLine("scenario", scenario, L["Run stats"], "quest", QUEST_INDENT, spacing.questSpacing, titleColor)
+      for _, stat in ipairs(scenario.stats) do
          local text = stat.text
          if stat.elapsedFrom then
             text = format(text, FormatClock(math.max(0, time() - stat.elapsedFrom)))
          end
          -- Hover for the per hour rates (when the run has started).
          local line = AddLine("dungeonStats", scenario, text, "objective", OBJECTIVE_INDENT,
-            i == 1 and spacing.questSpacing or spacing.objectiveSpacing, colors.objective,
+            spacing.objectiveSpacing, colors.objective,
             scenario.runStarted and Brighten(colors.objective) or nil)
          line.timerEnd = nil
          line.elapsedFrom = stat.elapsedFrom
          line.elapsedTemplate = stat.text
          if stat.elapsedFrom and not self.previewing then tinsert(timerLines, line) end
       end
-   end
-   AddWidgetBlock("top", SCENARIO_TRACKER_TOP_WIDGET_SET, spacing.objectiveSpacing)
-   for _, bonus in ipairs(scenario.bonus) do
-      AddLine("scenario", bonus, bonus.name or "", "quest", QUEST_INDENT, spacing.questSpacing, titleColor)
-      RenderObjectives(bonus, bonus.criteria, OBJECTIVE_INDENT, profile)
    end
    AddWidgetBlock("bottom", SCENARIO_TRACKER_WIDGET_SET, spacing.objectiveSpacing)
 end

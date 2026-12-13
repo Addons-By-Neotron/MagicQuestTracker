@@ -1605,8 +1605,9 @@ local function DungeonRun(self, instanceID, name)
 end
 
 -- Dungeons whose wings share one instance (and one boss list): each wing
--- is its own dungeon. Boss and room names are the English ones; on other
--- clients the bosses don't match and the whole list shows.
+-- is its own dungeon. Boss and room names are the English ones; the
+-- bosses' names in the client's language are learned (DUNGEON_WING_NPCS),
+-- the rooms' aren't.
 local DUNGEON_WINGS = {
    [189] = {  -- Scarlet Monastery
       { title = L["Scarlet Monastery: Graveyard"],
@@ -1681,8 +1682,25 @@ local function WingShown(wing, bossWing)
    return bossWing == wing
 end
 
--- Lookups built on first use: wingOfBoss[instanceID][boss] and
--- wingOfRoom[instanceID][room:lower()] = wing index.
+--- The client's names of bosses, learned so far (LearnBossNames):
+--- { [npcID] = name }.
+local function ClientNpcNames()
+   local all = mod.db.global.npcNames
+   local locale = GetLocale()
+   all[locale] = all[locale] or {}
+   return all[locale]
+end
+
+--- A wing boss's name in the client's language (the English one until
+--- learned).
+local function LocalBossName(english)
+   local npcID = mod.DUNGEON_WING_NPCS[english]
+   return npcID and ClientNpcNames()[npcID] or english
+end
+
+-- Lookups built on first use (again once boss names are learned):
+-- wingOfBoss[instanceID][boss] and wingOfRoom[instanceID][room:lower()] =
+-- wing index.
 local wingOfBoss, wingOfRoom, wingOfMap
 local function WingLookups()
    if wingOfBoss then return end
@@ -1690,7 +1708,10 @@ local function WingLookups()
    for instanceID, wings in pairs(DUNGEON_WINGS) do
       local bosses, rooms, maps = {}, {}, {}
       for index, wing in ipairs(wings) do
-         for _, boss in ipairs(wing.bosses) do bosses[boss] = index end
+         for _, boss in ipairs(wing.bosses) do
+            bosses[boss] = index
+            bosses[LocalBossName(boss)] = index
+         end
          for _, room in ipairs(wing.rooms or EMPTY) do rooms[room:lower()] = index end
          for _, mapID in ipairs(wing.maps or EMPTY) do maps[mapID] = index end
       end
@@ -1698,19 +1719,237 @@ local function WingLookups()
    end
 end
 
--- Bosses missing from the lock info, by name.
+-- Bosses missing from the lock info, by name (English and the client's).
 local extraBosses = {}
-for _, wings in pairs(DUNGEON_WINGS) do
-   for _, wing in ipairs(wings) do
-      for boss in pairs(wing.extra or EMPTY) do extraBosses[boss] = true end
+local function BuildExtraBosses()
+   wipe(extraBosses)
+   for _, wings in pairs(DUNGEON_WINGS) do
+      for _, wing in ipairs(wings) do
+         for boss in pairs(wing.extra or EMPTY) do
+            extraBosses[boss] = true
+            extraBosses[LocalBossName(boss)] = true
+         end
+      end
    end
 end
 
---- Records the death of a boss missing from the lock info (combat log).
+local CurrentRun  -- defined with the run records below
+
+-- The current dungeon's bosses in the lock info, by name. Set by
+-- SaveEncounters.
+local lockBossNames = {}
+
+-- Rares (DUNGEON_RARE_NPCS) by any of their names, the client's included
+-- once learned (LearnBossNames).
+local rareNames = {}
+for _, names in pairs(mod.DUNGEON_RARE_NPCS) do
+   for _, name in ipairs(names) do rareNames[name] = true end
+end
+
+--- A creature's name in the client's language, from a unit hyperlink
+--- tooltip; nil when not known yet (the client asks the server) or hidden
+--- (inside instances).
+local function CreatureName(npcID)
+   if not (C_TooltipInfo and C_TooltipInfo.GetHyperlink) then return end
+   local data = C_TooltipInfo.GetHyperlink(format("unit:Creature-0-0-0-0-%d-0000000000", npcID))
+   local line = data and data.lines and data.lines[1]
+   local name = line and line.leftText
+   if not name or issecretvalue(name) or name == "" or name == UNKNOWNOBJECT or name == UNKNOWN then return end
+   return name
+end
+
+local NAME_RETRIES = { 10, 60, 300 }
+
+--- Learns the client's names of the rares and wing bosses (the lock info
+--- names bosses in the client's language). Outside instances only, where
+--- names aren't hidden; names the client doesn't know yet are tried again
+--- a few times.
+function mod:LearnBossNames(retry)
+   local known = ClientNpcNames()
+   if not IsInInstance() then
+      local missing, learned = false, false
+      local function Learn(npcID)
+         if known[npcID] then return end
+         known[npcID] = CreatureName(npcID)
+         if known[npcID] then learned = true else missing = true end
+      end
+      for npcID in pairs(self.DUNGEON_RARE_NPCS) do Learn(npcID) end
+      for _, npcID in pairs(self.DUNGEON_WING_NPCS) do Learn(npcID) end
+      if learned then wingOfBoss = nil end  -- rebuilt with the new names
+      retry = (retry or 0) + 1
+      if missing and NAME_RETRIES[retry] and not self.bossNamesTimer then
+         self.bossNamesTimer = self:ScheduleTimer(function()
+            self.bossNamesTimer = nil
+            self:LearnBossNames(retry)
+         end, NAME_RETRIES[retry])
+      end
+   end
+   for npcID in pairs(self.DUNGEON_RARE_NPCS) do
+      if known[npcID] then rareNames[known[npcID]] = true end
+   end
+   BuildExtraBosses()
+end
+
+--- Records the death of a boss missing from the lock info, seen in a death
+--- message.
 function mod:OnRunUnitDied(destName)
    if destName and not issecretvalue(destName) and extraBosses[destName] then
       self:RecordBossKill(destName)
    end
+end
+
+--- Records a rare's kill unless it's already recorded: these are seen more
+--- than once (each corpse looted or looked at), which must not count as
+--- killing it again (a new run).
+local function RecordRareKill(self, boss)
+   local run = CurrentRun(self)
+   if run and not run.bosses[boss] then self:RecordBossKill(boss) end
+end
+
+--- The name the lock info uses for a rare's NPC ID, or nil when it isn't
+--- a boss of this dungeon.
+local function LockNameOfNPC(npcID)
+   if not npcID then return end
+   local clientName = ClientNpcNames()[npcID]
+   if clientName and lockBossNames[clientName] then return clientName end
+   for _, name in ipairs(mod.DUNGEON_RARE_NPCS[npcID] or EMPTY) do
+      if lockBossNames[name] then return name end
+   end
+end
+
+--- The loot window's sources: a rare boss looted counts as killed.
+function mod:CheckRunLoot()
+   if not IsInInstance() or not (GetNumLootItems and GetLootSourceInfo) then return end
+   for slot = 1, GetNumLootItems() do
+      local guid = GetLootSourceInfo(slot)
+      if guid and not issecretvalue(guid) then
+         local kind, _, _, _, _, npcID = strsplit("-", guid)
+         local boss = kind == "Creature" and LockNameOfNPC(tonumber(npcID))
+         if boss then RecordRareKill(self, boss) end
+      end
+   end
+end
+
+--- A dead rare seen (names are hidden, the classification isn't): counts
+--- as the dungeon's rare boss when only one is left to kill.
+function mod:CheckRunUnitDead(unit)
+   if not unit or not IsInInstance() or not UnitExists(unit) then return end
+   local dead = UnitIsDead(unit)
+   if issecretvalue(dead) or not dead or UnitIsPlayer(unit) then return end
+   local class = UnitClassification(unit)
+   if issecretvalue(class) or (class ~= "rare" and class ~= "rareelite") then return end
+   local run = CurrentRun(self)
+   if not run then return end
+   local found
+   for name in pairs(lockBossNames) do
+      if rareNames[name] and not run.bosses[name] then
+         if found then return end  -- more than one: wait for the loot
+         found = name
+      end
+   end
+   if found then RecordRareKill(self, found) end
+end
+
+-- /mqt killdebug: prints every kill signal as it arrives, readable or
+-- secret, to see which ones work inside dungeons.
+local killDebugFrame
+local function DebugValue(v)
+   if issecretvalue(v) then return "|cffff4040SECRET|r" end
+   return tostring(v)
+end
+
+local function KillDebugUnit(source, unit, onlyNotable)
+   if not UnitExists(unit) then return end
+   local dead = UnitIsDead(unit)
+   local name = UnitName(unit)
+   local cls = UnitClassification and UnitClassification(unit)
+   if onlyNotable and dead ~= true and not issecretvalue(dead) and not issecretvalue(cls)
+      and cls ~= "rare" and cls ~= "rareelite" and cls ~= "worldboss" then
+      return
+   end
+   local match = name and not issecretvalue(name) and (lockBossNames[name] and "lock" or extraBosses[name] and "extra")
+   mod:Print(format("%s %s: name=%s dead=%s class=%s level=%s boss=%s guid=%s match=%s", source, unit,
+      DebugValue(name), DebugValue(dead), DebugValue(cls), DebugValue(UnitLevel(unit)),
+      DebugValue(UnitIsBossMob and UnitIsBossMob(unit)), DebugValue(UnitGUID(unit)), tostring(match or "no")))
+end
+
+-- Who each loot slot came from (GUIDs give the NPC ID).
+local function KillDebugLoot()
+   if not (GetNumLootItems and GetLootSourceInfo) then return end
+   for slot = 1, GetNumLootItems() do
+      local sources = { GetLootSourceInfo(slot) }
+      local parts = {}
+      for i = 1, #sources, 2 do
+         local guid = sources[i]
+         local text = DebugValue(guid)
+         if guid and not issecretvalue(guid) then
+            local npcID = select(6, strsplit("-", guid))
+            -- The creature's name from a unit hyperlink tooltip.
+            local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink and C_TooltipInfo.GetHyperlink("unit:" .. guid)
+            local line = data and data.lines and data.lines[1]
+            text = format("%s npc=%s tooltip=%s rare=%s", text, tostring(npcID), DebugValue(line and line.leftText),
+               tostring(LockNameOfNPC(tonumber(npcID)) or "no"))
+         end
+         tinsert(parts, text)
+      end
+      mod:Print(format("LOOT slot %d from: %s", slot, table.concat(parts, ", ")))
+   end
+end
+
+function mod:ToggleKillDebug()
+   if killDebugFrame and killDebugFrame:IsEventRegistered("UNIT_DIED") then
+      killDebugFrame:UnregisterAllEvents()
+      self:Print("kill debug off")
+      return
+   end
+   killDebugFrame = killDebugFrame or CreateFrame("Frame")
+   local deadUnits = {}
+   for _, event in ipairs({ "ENCOUNTER_START", "ENCOUNTER_END", "BOSS_KILL", "UNIT_DIED", "PARTY_KILL",
+                            "CHAT_MSG_COMBAT_HOSTILE_DEATH", "CHAT_MSG_COMBAT_XP_GAIN", "UNIT_HEALTH",
+                            "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_REMOVED",
+                            "LOOT_OPENED", "LOOT_READY" }) do
+      pcall(killDebugFrame.RegisterEvent, killDebugFrame, event)
+   end
+   killDebugFrame:SetScript("OnEvent", function(_, event, ...)
+      if event == "UNIT_HEALTH" then
+         -- Only the change to dead, once per unit.
+         local unit = ...
+         local dead = UnitIsDead(unit)
+         if issecretvalue(dead) or dead then
+            if not deadUnits[unit] then
+               deadUnits[unit] = true
+               KillDebugUnit(event, unit)
+            end
+         else
+            deadUnits[unit] = nil
+         end
+      elseif event == "LOOT_OPENED" or event == "LOOT_READY" then
+         mod:Print(format("%s: %s items", event, DebugValue(GetNumLootItems and GetNumLootItems())))
+         local ok, err = pcall(KillDebugLoot)
+         if not ok then mod:Print("loot debug error: " .. tostring(err)) end
+      elseif event == "PLAYER_TARGET_CHANGED" then
+         KillDebugUnit(event, "target", true)
+      elseif event == "UPDATE_MOUSEOVER_UNIT" then
+         KillDebugUnit(event, "mouseover", true)
+      elseif event == "NAME_PLATE_UNIT_REMOVED" then
+         KillDebugUnit(event, (...), true)
+      else
+         local args = {}
+         for i = 1, select("#", ...) do args[i] = DebugValue((select(i, ...))) end
+         mod:Print(event .. ": " .. table.concat(args, ", "))
+      end
+   end)
+   local names = {}
+   for boss in pairs(lockBossNames) do tinsert(names, boss) end
+   self:Print("kill debug on. lock bosses: " .. (#names > 0 and table.concat(names, ", ") or "none (enter a dungeon)"))
+   local learned, total = 0, 0
+   local function Count(npcID)
+      total = total + 1
+      if ClientNpcNames()[npcID] then learned = learned + 1 end
+   end
+   for npcID in pairs(self.DUNGEON_RARE_NPCS) do Count(npcID) end
+   for _, npcID in pairs(self.DUNGEON_WING_NPCS) do Count(npcID) end
+   self:Print(format("boss names learned for %s: %d/%d", GetLocale(), learned, total))
 end
 
 --- Wing index of a boss in a winged dungeon, or nil.
@@ -1794,7 +2033,7 @@ local function InDungeon()
 end
 
 -- The run of the dungeon the player is in, or nil.
-local function CurrentRun(self)
+function CurrentRun(self)
    local instanceID, name = InDungeon()
    if not instanceID then return end
    local run = DungeonRun(self, instanceID, name)
@@ -1811,6 +2050,9 @@ function mod:RecordBossKill(boss)
    -- new run since walking in.
    if run.bosses[boss] and time() - (run.killedAt[boss] or 0) > 60 then
       self:StartRunOver(run)
+   end
+   if killDebugFrame and killDebugFrame:IsEventRegistered("UNIT_DIED") then
+      self:Print("|cff40ff40recorded kill:|r " .. boss)
    end
    run.bosses[boss] = true
    run.killedAt[boss] = time()
@@ -2281,16 +2523,20 @@ local function ForEachBoss(encounters, run, wing, wingInfo, fn)
       if boss and WingShown(wing, bossWing) then
          local killed = isKilled or run.bosses[boss] or false
          for name, before in pairs(extra or EMPTY) do
-            if before == boss and not shown[name] then
+            if (before == boss or LocalBossName(before) == boss) and not shown[name] then
                shown[name] = true
-               fn(name, killed or run.bosses[name] or false)
+               local localName = LocalBossName(name)
+               fn(localName, killed or run.bosses[localName] or run.bosses[name] or false)
             end
          end
          fn(boss, killed)
       end
    end
    for name in pairs(extra or EMPTY) do
-      if not shown[name] then fn(name, run.bosses[name] or false) end
+      if not shown[name] then
+         local localName = LocalBossName(name)
+         fn(localName, run.bosses[localName] or run.bosses[name] or false)
+      end
    end
    if shown then del(shown) end
 end
@@ -2311,9 +2557,13 @@ local function SaveEncounters(instanceID, name)
       encounters = {}
    end
    local numEncounters = GetInstanceLockTimeRemaining and select(3, GetInstanceLockTimeRemaining()) or 0
+   wipe(lockBossNames)
    for i = 1, numEncounters do
       local boss, _, isKilled = GetInstanceLockTimeRemainingEncounter(i)
-      if boss then tinsert(encounters, { boss, isKilled or false }) end
+      if boss then
+         tinsert(encounters, { boss, isKilled or false })
+         if not issecretvalue(boss) then lockBossNames[boss] = true end
+      end
    end
    lastDungeon = { instanceID = instanceID, name = name, encounters = encounters }
    return encounters
@@ -2368,9 +2618,11 @@ local function RunSummaryLines(self, plain)
    local wingInfo = wing and wings[wing]
    local name = wingInfo and wingInfo.title or info.name
    local numKilled, numBosses = 0, 0
-   ForEachBoss(info.encounters, run, wing, wingInfo, function(_, killed)
-      numBosses = numBosses + 1
-      if killed then numKilled = numKilled + 1 end
+   ForEachBoss(info.encounters, run, wing, wingInfo, function(boss, killed)
+      if not rareNames[boss] then
+         numBosses = numBosses + 1
+         if killed then numKilled = numKilled + 1 end
+      end
    end)
    local killXP = math.max(0, (run.xp or 0) - (run.turnInXP or 0))
    local questXP = UpdateRunQuests(run)
@@ -2482,8 +2734,8 @@ function mod:CollectDungeon()
    end
    if not left and run.started and not run.finished and #encounters > 0 and (wing or not wings) then
       local allKilled = true
-      ForEachBoss(encounters, run, wing, wingInfo, function(_, killed)
-         if not killed then allKilled = false end
+      ForEachBoss(encounters, run, wing, wingInfo, function(boss, killed)
+         if not killed and not rareNames[boss] then allKilled = false end
       end)
       if allKilled then run.finished = time() end  -- the clock stops
    end
@@ -2495,16 +2747,32 @@ function mod:CollectDungeon()
    dungeon.criteria = new()
    dungeon.bonus = new()
    dungeon.numStages, dungeon.stage = 1, 1
+   -- Rares (random spawns) listed in a block of their own below the
+   -- bosses, and not needed for the run to be done.
+   local rares
    local numKilled, numBosses = 0, 0
    ForEachBoss(encounters, run, wing, wingInfo, function(boss, killed)
-      numBosses = numBosses + 1
-      if killed then numKilled = numKilled + 1 end
+      local isRare = rareNames[boss]
+      if not isRare then
+         numBosses = numBosses + 1
+         if killed then numKilled = numKilled + 1 end
+      end
       if showBosses then
          local objective = new()
          objective.text = format("%d/1 %s", killed and 1 or 0, format(L["%s defeated"], boss))
          objective.finished = killed
          objective.alwaysShow = true  -- killed bosses stay listed
-         tinsert(dungeon.criteria, objective)
+         if isRare then
+            if not rares then
+               rares = new()
+               rares.name = L["Rares"]
+               rares.criteria = new()
+               tinsert(dungeon.bonus, rares)
+            end
+            tinsert(rares.criteria, objective)
+         else
+            tinsert(dungeon.criteria, objective)
+         end
       end
    end)
    local done = numBosses > 0 and numKilled == numBosses
@@ -2514,7 +2782,7 @@ function mod:CollectDungeon()
    end
    dungeon.closable = left and true or nil
    dungeon.canPostSummary = run.started and true or nil
-   if #dungeon.criteria == 0 and not (dungeon.stats and #dungeon.stats > 0) and not done then
+   if #dungeon.criteria == 0 and not rares and not (dungeon.stats and #dungeon.stats > 0) and not done then
       self.deepDel(dungeon)
       return
    end

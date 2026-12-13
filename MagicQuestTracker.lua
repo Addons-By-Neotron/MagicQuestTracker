@@ -211,6 +211,7 @@ mod.defaults = {
    global = {
       themes = {},  -- [name] = { title, section, zone, background, layout, fonts }, shared by all profiles
       questTimerDurations = {},  -- [questID] = seconds; Forever's quest timers only report the time left
+      npcNames = {},  -- [locale] = { [npcID] = name }: the client's names of dungeon bosses (Forever)
    },
    char = {
       collapsedZones = {},    -- [zoneName] = true
@@ -353,10 +354,16 @@ function mod:OnEnable()
       -- Mobs seen: the run's instance copy.
       self:RegisterEvent("PLAYER_TARGET_CHANGED", function()
          if mod:RunCopyUnknown() then mod:NoteRunCopy(UnitGUID("target")) end
+         mod:CheckRunUnitDead("target")
       end)
       self:RegisterEvent("UPDATE_MOUSEOVER_UNIT", function()
          if mod:RunCopyUnknown() then mod:NoteRunCopy(UnitGUID("mouseover")) end
+         mod:CheckRunUnitDead("mouseover")
       end)
+      -- Rare bosses get no encounter events and their names are hidden:
+      -- a dead rare seen, or its corpse looted (the loot's NPC ID).
+      self:RegisterEvent("UNIT_HEALTH", function(_, unit) mod:CheckRunUnitDead(unit) end)
+      self:RegisterEvent("LOOT_READY", "CheckRunLoot")
       self:RegisterEvent("NAME_PLATE_UNIT_ADDED", function(_, unit)
          if mod:RunCopyUnknown() then mod:NoteRunCopy(UnitGUID(unit)) end
       end)
@@ -438,6 +445,7 @@ function mod:PLAYER_ENTERING_WORLD(_, isInitialLogin, isReloadingUi)
    if IS_FOREVER then
       self:ResetRunBaselines()
       if not (isInitialLogin or isReloadingUi) then self:OnRunEnter() end
+      self:LearnBossNames()
    end
    self:MatchBlizzardOnFirstLoad()
    if not self.startupDialogShown then
@@ -886,6 +894,9 @@ function mod:ChatCommand(input)
       if not (IS_FOREVER and self:NewDungeonRun()) then
          self:info(L["Not in a dungeon."])
       end
+   elseif cmd == "killdebug" then
+      -- Prints each boss kill signal as it arrives (for testing).
+      self:ToggleKillDebug()
    elseif cmd == "dungeondebug" then
       self:DumpDungeon()
    elseif cmd == "zonedebug" then
