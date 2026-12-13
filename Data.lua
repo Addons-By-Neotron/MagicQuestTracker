@@ -642,6 +642,7 @@ local function BuildQuest(info)
    quest.isForeverQuest = IS_FOREVER and questID > MAX_VANILLA_QUEST_ID
    quest.objectives = BuildObjectives(questID)
    quest.isTravel = quest.isComplete and mod.db.profile.travelSection and IsTravelQuest(questID, logIndex) or nil
+   quest.isCampaign = mod.db.profile.campaignSection and info.campaignID and info.campaignID > 0 or nil
    -- Time limit (escort and other timed quests): absolute GetTime() it runs out.
    local timeTotal, timeElapsed = C_QuestLog.GetTimeAllowed and C_QuestLog.GetTimeAllowed(questID)
    if timeTotal and timeElapsed and timeElapsed < timeTotal and not quest.isFailed then
@@ -780,6 +781,7 @@ mod.FOCUSED_FOLD_KEY = "\001focused"
 mod.COMPLETED_FOLD_KEY = "\001completed"
 mod.TIMED_FOLD_KEY = "\001timed"
 mod.TRAVEL_FOLD_KEY = "\001travel"
+mod.CAMPAIGN_FOLD_KEY = "\001campaign"
 
 -- Moves the quests for which take(quest, section) is true out of their sections, in
 -- the order they are listed. Sections left empty are dropped. Returns the
@@ -918,6 +920,23 @@ local function IsTimed(quest) return quest.timerEnd ~= nil end
 
 local function IsTravel(quest) return quest.isTravel end
 
+local function IsCampaign(quest, section) return quest.isCampaign and not section.isPinned end
+
+-- Moves campaign quests (Retail) into a section of their own, next to
+-- Quests like Blizzard's Campaign section. Placed by PlaceSpecialSections.
+local function SeparateCampaignQuests(sections, profile)
+   local campaign
+   sections, campaign = TakeQuests(sections, IsCampaign)
+   if #campaign > 0 then
+      SortQuests(campaign, profile)
+      local header = rawget(_G, "TRACKER_HEADER_CAMPAIGN_QUESTS") or L["Campaign"]
+      tinsert(sections, NewSpecialSection(header, mod.CAMPAIGN_FOLD_KEY, campaign))
+   else
+      del(campaign)
+   end
+   return sections
+end
+
 -- Moves the quests that were complete when accepted (nothing to do but
 -- talk to someone) into a section of their own. Placed by
 -- PlaceSpecialSections.
@@ -985,11 +1004,13 @@ end
 -- (together, the focused one comes first), and the travel section after
 -- the completed one.
 local function PlaceSpecialSections(sections, profile, timed)
-   local pinned, completed, travel
+   local pinned, completed, travel, campaign
    local zones = new()
    for _, section in ipairs(sections) do
       if section.isPinned then
          pinned = section
+      elseif section.foldKey == mod.CAMPAIGN_FOLD_KEY then
+         campaign = section
       elseif section.foldKey == mod.COMPLETED_FOLD_KEY then
          completed = section
       elseif section.foldKey == mod.TRAVEL_FOLD_KEY then
@@ -1004,8 +1025,12 @@ local function PlaceSpecialSections(sections, profile, timed)
    -- For separate sections: below Quests instead of above.
    if completed then completed.placeBottom = completedBottom end
    if travel then travel.placeBottom = travelBottom end
+   local campaignBottom = profile.campaignPosition == "bottom"
+   if campaign then campaign.placeBottom = campaignBottom end
    local result = new()
+   -- After the timed section: the tracker looks for that first.
    if timed then tinsert(result, timed) end
+   if campaign and not campaignBottom then tinsert(result, campaign) end
    if pinned and profile.focusedPosition ~= "bottom" then tinsert(result, pinned) end
    if completed and not completedBottom then tinsert(result, completed) end
    if travel and not travelBottom then tinsert(result, travel) end
@@ -1013,6 +1038,7 @@ local function PlaceSpecialSections(sections, profile, timed)
    if pinned and profile.focusedPosition == "bottom" then tinsert(result, pinned) end
    if completed and completedBottom then tinsert(result, completed) end
    if travel and travelBottom then tinsert(result, travel) end
+   if campaign and campaignBottom then tinsert(result, campaign) end
    del(sections)
    del(zones)
    return result
@@ -1154,6 +1180,10 @@ local function ArrangeSections(sections, profile)
       local includeWatched = profile.focusedSection == "tracked" and profile.showAllQuests
       sections = PinFocusedQuests(sections, includeWatched, profile.completedSort)
    end
+   -- Before the travel and completed sections, which would take them too.
+   if profile.campaignSection then
+      sections = SeparateCampaignQuests(sections, profile)
+   end
    -- Before the completed section, which would take them too.
    if profile.travelSection then
       sections = SeparateTravelQuests(sections, profile)
@@ -1171,7 +1201,8 @@ local function ArrangeSections(sections, profile)
          if quest.isComplete then numComplete = numComplete + 1 end
       end
       section.numComplete = numComplete
-      if profile.separateSections and (section.foldKey == mod.COMPLETED_FOLD_KEY or section.foldKey == mod.TRAVEL_FOLD_KEY) then
+      if section.foldKey == mod.CAMPAIGN_FOLD_KEY
+         or (profile.separateSections and (section.foldKey == mod.COMPLETED_FOLD_KEY or section.foldKey == mod.TRAVEL_FOLD_KEY)) then
          SplitIntoZones(section, profile)
       end
    end

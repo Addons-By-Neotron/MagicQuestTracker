@@ -67,7 +67,9 @@ mod.themeDefaults = {
       hoverAlpha = 0,
       border = "None",     -- LibSharedMedia border
       borderSize = 12,
-      borderColor = { r = 0.6, g = 0.6, b = 0.6 },  -- opacity follows the background
+      borderColor = { r = 0.6, g = 0.6, b = 0.6 },
+      borderFade = true,   -- border opacity follows the background
+      borderAlpha = 1,     -- border opacity when it doesn't
    },
    -- Progress bar objectives (Blizzard's tracker progress bar look)
    progressBar = {
@@ -138,6 +140,8 @@ mod.defaults = {
       timedSection = false,          -- quests with a time limit in their own section, on top of all
       travelSection = false,         -- quests complete on accepting (no objectives) in their own section
       travelPosition = "bottom",     -- top | bottom
+      campaignSection = false,       -- campaign quests in their own section next to Quests (Retail)
+      campaignPosition = "top",      -- top | bottom (of Quests)
       separateSections = false,      -- Completed and Travel next to Quests, with zone headers inside
       -- completedPosition: top | bottom; unset follows completedSort ("last" = bottom)
       zoneSort = "distance",         -- level | name | distance
@@ -178,6 +182,7 @@ mod.defaults = {
       dungeonStatsTime = true,
       showWorldQuests = true,
       showBonusObjectives = true,
+      worldQuestsPosition = "bottom", -- World Quests section: top (above Quests) | bottom
       showItemButtons = true,
       showPOIButtons = true,
       showFindGroupButton = true,
@@ -185,6 +190,7 @@ mod.defaults = {
       kerzoQuestLog = true,   -- left-click opens quests in Kerzo Classic Quest Log, when loaded
       mapQuestClicks = false, -- left-click opens Blizzard's map from addon code (taints it; confirmed in a dialog)
       buttonsOnHover = false, -- POI, find group and play buttons only while the mouse is over the tracker
+      showScrollbar = true,   -- scrollbar while the mouse is over the tracker (wheel scrolls either way)
       questBar = false,       -- separate quest item bar (QuestBar.lua)
       questBarReagentItems = true, -- Evergreen Pouch on the bar while you have its reagents, quest or not
       questBarButtons = 5,

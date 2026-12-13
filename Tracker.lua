@@ -332,12 +332,12 @@ function mod:CreateTracker()
       local hovered = self:IsMouseOver()
       local background = mod:GetBackground()
       FadeToward(self.bg, hovered and background.hoverAlpha or background.alpha, elapsed, hovered)
-      self.border:SetAlpha(self.bg:GetAlpha())
-      if bar:IsShown() then
-         FadeToward(bar, hovered and 1 or 0, elapsed, hovered)
-      end
+      self.border:SetAlpha(mod:BorderAlpha(background, self.bg:GetAlpha()))
       -- Quest buttons (POI, find group, voiceover) with buttonsOnHover.
       local profile = mod.db.profile
+      if bar:IsShown() then
+         FadeToward(bar, (hovered and profile.showScrollbar ~= false) and 1 or 0, elapsed, hovered)
+      end
       local target = (hovered or not profile.buttonsOnHover) and 1 or 0
       local alpha = mod.buttonAlpha
       -- Reflow: make room as soon as the mouse comes in (the buttons fade
@@ -402,7 +402,15 @@ function mod:ApplyLayout()
    self:RequestUpdate()
 end
 
--- Background texture and optional border; the border fades with the background.
+--- The border's opacity: the background's (bgAlpha), or a fixed one when
+--- the theme says so.
+function mod:BorderAlpha(settings, bgAlpha)
+   if settings.borderFade == false then return settings.borderAlpha or 1 end
+   return bgAlpha
+end
+
+-- Background texture and optional border; the border fades with the background
+-- unless the theme gives it its own opacity.
 function mod:ApplyBackground()
    local frame = self.frame
    local settings = self:GetBackground()
@@ -431,7 +439,7 @@ function mod:ApplyBackground()
    bg:SetPoint("TOPLEFT", inset, -inset)
    bg:SetPoint("BOTTOMRIGHT", -inset, inset)
    bg:SetAlpha(frame:IsMouseOver() and settings.hoverAlpha or settings.alpha)
-   border:SetAlpha(bg:GetAlpha())
+   border:SetAlpha(self:BorderAlpha(settings, bg:GetAlpha()))
 end
 
 function mod:UpdateMinimizeButton()
@@ -1576,6 +1584,7 @@ end
 local SEPARATE_SECTION_KEYS = {
    [mod.COMPLETED_FOLD_KEY] = "completed",
    [mod.TRAVEL_FOLD_KEY] = "travel",
+   [mod.CAMPAIGN_FOLD_KEY] = "campaign",
 }
 function RenderSeparateSections(self, sections, profile, bottom)
    for _, section in ipairs(sections) do
@@ -1863,6 +1872,11 @@ function mod:RenderPass(reserveScrollbar, sections, numQuests, numShown, recipes
 
    self:RenderScenario(scenario, profile)
 
+   local worldQuestsOnTop = profile.worldQuestsPosition == "top"
+   if tasks and worldQuestsOnTop then
+      self:RenderTaskSection("worldQuests", TRACKER_HEADER_WORLD_QUESTS or L["World Quests"], tasks.worldQuests, profile)
+   end
+
    -- Timed quests (profile.timedSection): a section of their own above
    -- Quests; ArrangeSections puts them first.
    local timed = sections[1] and sections[1].foldKey == mod.TIMED_FOLD_KEY and sections[1] or nil
@@ -1917,7 +1931,9 @@ function mod:RenderPass(reserveScrollbar, sections, numQuests, numShown, recipes
    RenderSeparateSections(self, sections, profile, true)
 
    if tasks then
-      self:RenderTaskSection("worldQuests", TRACKER_HEADER_WORLD_QUESTS or L["World Quests"], tasks.worldQuests, profile)
+      if not worldQuestsOnTop then
+         self:RenderTaskSection("worldQuests", TRACKER_HEADER_WORLD_QUESTS or L["World Quests"], tasks.worldQuests, profile)
+      end
       self:RenderTaskSection("bonus", TRACKER_HEADER_BONUS_OBJECTIVES or L["Bonus Objectives"], tasks.bonus, profile)
    end
 
