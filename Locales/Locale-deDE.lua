@@ -550,3 +550,7 @@ L["Show the World Quests section above the quests, including the Timed, Tracked 
 L["Hide the scrollbar"] = "Bildlaufleiste ausblenden"
 L["Never show the scrollbar, not even while the mouse is over the tracker. The mouse wheel still scrolls."] = "Die Bildlaufleiste nie anzeigen, auch nicht, wenn die Maus über dem Tracker ist. Das Mausrad scrollt weiterhin."
 L["Custom themes can give the border its own opacity instead of fading it with the background. See the Theme settings, Background tab."] = "Eigene Designs können dem Rahmen eine eigene Deckkraft geben, statt ihn mit dem Hintergrund auszublenden. Siehe Design-Einstellungen, Reiter Hintergrund."
+L["Rares"] = "Seltene"
+L["Run stats"] = "Laufstatistik"
+L["Rare dungeon bosses"] = "Seltene Dungeonbosse"
+L["Improved rare boss kill detection in dungeons. Rares are now listed under a header of their own below the other bosses, and so are the run stats."] = "Verbesserte Erkennung getöteter seltener Bosse in Dungeons. Seltene stehen jetzt unter einer eigenen Überschrift unter den anderen Bossen, ebenso die Laufstatistik."

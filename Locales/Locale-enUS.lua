@@ -554,3 +554,5 @@ L["Show the World Quests section above the quests, including the Timed, Tracked 
 L["Hide the scrollbar"] = true
 L["Never show the scrollbar, not even while the mouse is over the tracker. The mouse wheel still scrolls."] = true
 L["Custom themes can give the border its own opacity instead of fading it with the background. See the Theme settings, Background tab."] = true
+L["Rare dungeon bosses"] = true
+L["Improved rare boss kill detection in dungeons. Rares are now listed under a header of their own below the other bosses, and so are the run stats."] = true

@@ -550,3 +550,7 @@ L["Show the World Quests section above the quests, including the Timed, Tracked 
 L["Hide the scrollbar"] = "Ocultar a barra de rolagem"
 L["Never show the scrollbar, not even while the mouse is over the tracker. The mouse wheel still scrolls."] = "Nunca mostrar a barra de rolagem, nem mesmo com o mouse sobre o rastreador. A roda do mouse continua rolando."
 L["Custom themes can give the border its own opacity instead of fading it with the background. See the Theme settings, Background tab."] = "Temas personalizados podem dar à borda sua própria opacidade em vez de esmaecê-la com o fundo. Veja as configurações de Tema, aba Fundo."
+L["Rares"] = "Raros"
+L["Run stats"] = "Estatísticas da incursão"
+L["Rare dungeon bosses"] = "Chefes raros de masmorra"
+L["Improved rare boss kill detection in dungeons. Rares are now listed under a header of their own below the other bosses, and so are the run stats."] = "Detecção melhorada de mortes de chefes raros em masmorras. Os raros agora aparecem sob um título próprio abaixo dos outros chefes, assim como as estatísticas da incursão."

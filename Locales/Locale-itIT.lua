@@ -550,3 +550,7 @@ L["Show the World Quests section above the quests, including the Timed, Tracked 
 L["Hide the scrollbar"] = "Nascondi la barra di scorrimento"
 L["Never show the scrollbar, not even while the mouse is over the tracker. The mouse wheel still scrolls."] = "Non mostrare mai la barra di scorrimento, nemmeno con il mouse sul tracker. La rotellina del mouse scorre comunque."
 L["Custom themes can give the border its own opacity instead of fading it with the background. See the Theme settings, Background tab."] = "I temi personalizzati possono dare al bordo una propria opacità invece di sfumarlo con lo sfondo. Vedi le impostazioni Tema, scheda Sfondo."
+L["Rares"] = "Rari"
+L["Run stats"] = "Statistiche della spedizione"
+L["Rare dungeon bosses"] = "Boss rari delle spedizioni"
+L["Improved rare boss kill detection in dungeons. Rares are now listed under a header of their own below the other bosses, and so are the run stats."] = "Rilevamento migliorato delle uccisioni dei boss rari nelle spedizioni. I rari sono ora elencati sotto un titolo tutto loro, sotto gli altri boss, e così le statistiche della spedizione."

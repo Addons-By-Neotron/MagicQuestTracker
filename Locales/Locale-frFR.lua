@@ -550,3 +550,7 @@ L["Show the World Quests section above the quests, including the Timed, Tracked 
 L["Hide the scrollbar"] = "Masquer la barre de défilement"
 L["Never show the scrollbar, not even while the mouse is over the tracker. The mouse wheel still scrolls."] = "Ne jamais afficher la barre de défilement, même quand la souris est sur le suivi. La molette fait toujours défiler."
 L["Custom themes can give the border its own opacity instead of fading it with the background. See the Theme settings, Background tab."] = "Les thèmes personnalisés peuvent donner à la bordure sa propre opacité au lieu de la faire disparaître avec l'arrière-plan. Voir les réglages Thème, onglet Arrière-plan."
+L["Rares"] = "Rares"
+L["Run stats"] = "Statistiques de la course"
+L["Rare dungeon bosses"] = "Boss rares de donjon"
+L["Improved rare boss kill detection in dungeons. Rares are now listed under a header of their own below the other bosses, and so are the run stats."] = "Meilleure détection des boss rares tués dans les donjons. Les rares sont désormais listés sous leur propre titre, sous les autres boss, tout comme les statistiques de la course."

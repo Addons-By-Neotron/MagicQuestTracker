@@ -550,3 +550,7 @@ L["Show the World Quests section above the quests, including the Timed, Tracked 
 L["Hide the scrollbar"] = "스크롤바 숨기기"
 L["Never show the scrollbar, not even while the mouse is over the tracker. The mouse wheel still scrolls."] = "마우스가 추적기 위에 있어도 스크롤바를 표시하지 않습니다. 마우스 휠로는 계속 스크롤됩니다."
 L["Custom themes can give the border its own opacity instead of fading it with the background. See the Theme settings, Background tab."] = "사용자 테마에서는 테두리를 배경과 함께 사라지게 하는 대신 별도의 불투명도를 줄 수 있습니다. 테마 설정의 배경 탭을 참조하세요."
+L["Rares"] = "희귀"
+L["Run stats"] = "던전 진행 통계"
+L["Rare dungeon bosses"] = "희귀 던전 우두머리"
+L["Improved rare boss kill detection in dungeons. Rares are now listed under a header of their own below the other bosses, and so are the run stats."] = "던전의 희귀 우두머리 처치 감지가 개선되었습니다. 희귀 우두머리는 이제 다른 우두머리 아래 별도의 제목 아래에 표시되며, 진행 통계도 마찬가지입니다."

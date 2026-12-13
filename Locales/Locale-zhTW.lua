@@ -550,3 +550,7 @@ L["Show the World Quests section above the quests, including the Timed, Tracked 
 L["Hide the scrollbar"] = "隱藏捲軸"
 L["Never show the scrollbar, not even while the mouse is over the tracker. The mouse wheel still scrolls."] = "永遠不顯示捲軸，即使滑鼠位於追蹤器上。滑鼠滾輪仍可捲動。"
 L["Custom themes can give the border its own opacity instead of fading it with the background. See the Theme settings, Background tab."] = "自訂主題可以為邊框設定單獨的不透明度，而不是隨背景淡出。請參閱主題設定的背景分頁。"
+L["Rares"] = "稀有"
+L["Run stats"] = "副本統計"
+L["Rare dungeon bosses"] = "稀有地城首領"
+L["Improved rare boss kill detection in dungeons. Rares are now listed under a header of their own below the other bosses, and so are the run stats."] = "改進了地城中稀有首領擊殺的偵測。稀有首領現在列在其他首領下方的獨立標題下，副本統計也是如此。"

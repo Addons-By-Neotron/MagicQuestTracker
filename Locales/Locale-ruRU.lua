@@ -550,3 +550,7 @@ L["Show the World Quests section above the quests, including the Timed, Tracked 
 L["Hide the scrollbar"] = "Скрыть полосу прокрутки"
 L["Never show the scrollbar, not even while the mouse is over the tracker. The mouse wheel still scrolls."] = "Никогда не показывать полосу прокрутки, даже когда курсор над списком. Колесо мыши по-прежнему прокручивает."
 L["Custom themes can give the border its own opacity instead of fading it with the background. See the Theme settings, Background tab."] = "Пользовательские темы могут задать рамке собственную прозрачность, а не скрывать её вместе с фоном. См. настройки темы, вкладка «Фон»."
+L["Rares"] = "Редкие"
+L["Run stats"] = "Статистика забега"
+L["Rare dungeon bosses"] = "Редкие боссы подземелий"
+L["Improved rare boss kill detection in dungeons. Rares are now listed under a header of their own below the other bosses, and so are the run stats."] = "Улучшено определение убийств редких боссов в подземельях. Редкие теперь перечислены под отдельным заголовком под остальными боссами, как и статистика забега."

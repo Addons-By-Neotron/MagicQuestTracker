@@ -1077,6 +1077,11 @@ local WHATS_NEW = {
       function(value) mod:SetWizardOption("showScrollbar", not value) end },
    { L["Border opacity"],
       L["Custom themes can give the border its own opacity instead of fading it with the background. See the Theme settings, Background tab."] },
+   { L["Rare dungeon bosses"],
+      L["Improved rare boss kill detection in dungeons. Rares are now listed under a header of their own below the other bosses, and so are the run stats."],
+      nil, nil,
+      nil,
+      function() return mod.IS_FOREVER end },
 }
 
 local LATEST_ID = #WHATS_NEW
