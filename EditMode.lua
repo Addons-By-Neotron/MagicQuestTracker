@@ -345,6 +345,20 @@ function mod:SetupEditMode()
             mod:SelectTheme(value)
          end,
       },
+      {
+         kind = LEM.SettingType.Checkbox,
+         name = L["Show scrollbar"],
+         desc = L["Show the scrollbar while the mouse is over the tracker and there is more than fits. "
+            .. "The mouse wheel scrolls either way."],
+         default = mod.defaults.profile.showScrollbar,
+         get = function()
+            return mod.db.profile.showScrollbar ~= false
+         end,
+         set = function(_, value)
+            mod.db.profile.showScrollbar = value
+            mod:NotifyOptionsChanged()
+         end,
+      },
    })
    LEM:AddFrameSettingsButtons(frame, {
       { text = L["Match Blizzard tracker"], click = function() mod:MatchBlizzardTracker() end },
