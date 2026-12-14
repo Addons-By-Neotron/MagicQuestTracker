@@ -1561,22 +1561,177 @@ local function DialogPage(group, name, order)
    return page
 end
 
+----------------------------------------------------------------
+-- Settings search (our own window only)
+----------------------------------------------------------------
+
+local MAX_RESULTS = 60
+local searchText = ""
+local searchArgs = {}
+
+-- A name, desc or hidden value: functions are called (errors give nil);
+-- strings naming handler methods can't be, so they count as nothing.
+local function Resolve(value, info)
+   if type(value) == "function" then
+      local ok, result = pcall(value, info)
+      return ok and result or nil
+   end
+   return value
+end
+
+local function PlainText(text)
+   if type(text) ~= "string" then return "" end
+   text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")
+   return text
+end
+
+-- All words of the search (lower case) in the text.
+local function Matches(text, words)
+   text = text:lower()
+   for _, word in ipairs(words) do
+      if not text:find(word, 1, true) then return false end
+   end
+   return true
+end
+
+local function IsHidden(option, info)
+   return Resolve(option.hidden, info) == true or Resolve(option.dialogHidden, info) == true
+end
+
+-- What an option can be found by: its name, description and choices.
+local function SearchText(option, name, info)
+   local parts = { name, PlainText(Resolve(option.desc, info)) }
+   local values = option.values
+   if type(values) == "table" then
+      for _, value in pairs(values) do tinsert(parts, PlainText(value)) end
+   end
+   return table.concat(parts, "\n")
+end
+
+-- Walks a group: path holds the keys of the pages and tabs (for
+-- SelectGroup), crumbs the names shown, inline groups included.
+local function SearchGroup(group, path, crumbs, words, results)
+   local keys = {}
+   for key in pairs(group.args or {}) do tinsert(keys, key) end
+   table.sort(keys, function(a, b)
+      local oa, ob = group.args[a].order or 100, group.args[b].order or 100
+      if type(oa) ~= "number" then oa = 100 end
+      if type(ob) ~= "number" then ob = 100 end
+      if oa ~= ob then return oa < ob end
+      return a < b
+   end)
+   for _, key in ipairs(keys) do
+      if #results >= MAX_RESULTS then return end
+      local option = group.args[key]
+      local info = { unpack(path) }
+      tinsert(info, key)
+      if not IsHidden(option, info) and option.type ~= "description" then
+         local name = PlainText(Resolve(option.name, info))
+         if option.type == "group" then
+            local inline = option.inline or option.guiInline or option.dialogInline
+            local subPath = path
+            if not inline then
+               subPath = { unpack(path) }
+               tinsert(subPath, key)
+            end
+            local subCrumbs = { unpack(crumbs) }
+            if name ~= "" then tinsert(subCrumbs, name) end
+            if name ~= "" and Matches(SearchText(option, name, info), words) then
+               tinsert(results, { path = subPath, crumbs = subCrumbs, desc = Resolve(option.desc, info) })
+            end
+            SearchGroup(option, subPath, subCrumbs, words, results)
+         elseif name ~= "" and Matches(SearchText(option, name, info), words) then
+            local itemCrumbs = { unpack(crumbs) }
+            tinsert(itemCrumbs, name)
+            tinsert(results, { path = path, crumbs = itemCrumbs, desc = Resolve(option.desc, info) })
+         end
+      end
+   end
+end
+
+local SEARCH_PAGES = { "general", "layout", "theme", "profiles" }
+
+local function UpdateSearch(dialogArgs)
+   wipe(searchArgs)
+   local words = {}
+   for word in searchText:lower():gmatch("%S+") do tinsert(words, word) end
+   if #words == 0 then return end
+   local results = {}
+   for _, page in ipairs(SEARCH_PAGES) do
+      local group = dialogArgs[page]
+      SearchGroup(group, { page }, { group.name }, words, results)
+   end
+   if #results == 0 then
+      searchArgs.none = { type = "description", name = L["No settings found."], order = 1, fontSize = "medium" }
+      return
+   end
+   for i, result in ipairs(results) do
+      local path = result.path
+      searchArgs["result" .. i] = {
+         type = "execute",
+         name = table.concat(result.crumbs, " > "),
+         desc = type(result.desc) == "string" and result.desc or nil,
+         order = i,
+         width = "full",
+         func = function() AceConfigDialog:SelectGroup(DIALOG_APP, unpack(path)) end,
+      }
+   end
+   if #results >= MAX_RESULTS then
+      searchArgs.more = {
+         type = "description",
+         name = L["More settings match; add words to narrow the search."],
+         order = MAX_RESULTS + 1,
+      }
+   end
+end
+
+local function SearchPage(dialogArgs)
+   return {
+      type = "group",
+      name = SEARCH or L["Search"],
+      order = 5,
+      args = {
+         query = {
+            type = "input",
+            name = SEARCH or L["Search"],
+            desc = L["Type words from a setting's name or description and press Enter. Click a result to go to its page."],
+            order = 1,
+            width = "full",
+            get = function() return searchText end,
+            set = function(_, val)
+               searchText = val or ""
+               UpdateSearch(dialogArgs)
+            end,
+         },
+         results = {
+            type = "group",
+            name = "",
+            inline = true,
+            order = 2,
+            args = searchArgs,
+         },
+      },
+   }
+end
+
 function mod:SetupOptions()
    BuildOptions()
    self.optionsMain = self:OptReg(APP_NAME, options.general)
    self:OptReg(": Layout", options.layout, L["Layout"])
    self:OptReg(": Theme", options.theme, L["Theme"])
    self.optionsEnd = self:OptReg(": Profiles", options.profiles, L["Profiles"])
+   local dialogArgs = {
+      general = DialogPage(options.general, GENERAL or L["General"], 1),
+      layout = DialogPage(options.layout, L["Layout"], 2),
+      theme = DialogPage(options.theme, L["Theme"], 3),
+      profiles = DialogPage(options.profiles, L["Profiles"], 4),
+   }
+   dialogArgs.search = SearchPage(dialogArgs)
    AceConfig:RegisterOptionsTable(DIALOG_APP, {
       type = "group",
       name = APP_NAME,
       childGroups = "tree",
-      args = {
-         general = DialogPage(options.general, GENERAL or L["General"], 1),
-         layout = DialogPage(options.layout, L["Layout"], 2),
-         theme = DialogPage(options.theme, L["Theme"], 3),
-         profiles = DialogPage(options.profiles, L["Profiles"], 4),
-      },
+      args = dialogArgs,
    })
    AceConfigDialog:SetDefaultSize(DIALOG_APP, 860, 640)
 end

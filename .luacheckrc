@@ -43,7 +43,7 @@ read_globals = {
      "QuickKeybindButtonTemplateMixin", "QuickKeybindFrame", "QuickKeybindTooltip", "RegisterStateDriver",
      "SecondsToClock", "SELFKILLOTHER", "SetCVar", "SettingsPanel", "strsplit", "time",
      "TRACKER_HEADER_DUNGEON", "TRACKER_HEADER_PROVINGGROUNDS", "UIErrorsFrame", "UNITDIESOTHER", "UnitExists",
-     "UnitGUID", "UnitIsDead", "UnitClassification", "UNKNOWNOBJECT", "C_TooltipInfo", "strsplit", "GetNumLootItems", "GetLootSourceInfo", "UnitIsBossMob", "UnitIsGroupLeader", "UnitIsPlayer", "UnitName", "UnitXP", "UnitXPMax", "UNKNOWN",
+     "UnitGUID", "UnitIsDead", "UnitClassification", "UNKNOWNOBJECT", "SEARCH", "C_TooltipInfo", "strsplit", "GetNumLootItems", "GetLootSourceInfo", "UnitIsBossMob", "UnitIsGroupLeader", "UnitIsPlayer", "UnitName", "UnitXP", "UnitXPMax", "UNKNOWN",
      "UnregisterStateDriver",
 
     -- Taint-safe replacements (click overlay, quest details, abandon / share, watch edits)

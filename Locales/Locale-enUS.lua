@@ -556,3 +556,7 @@ L["Never show the scrollbar, not even while the mouse is over the tracker. The m
 L["Custom themes can give the border its own opacity instead of fading it with the background. See the Theme settings, Background tab."] = true
 L["Rare dungeon bosses"] = true
 L["Improved rare boss kill detection in dungeons. Rares are now listed under a header of their own below the other bosses, and so are the run stats."] = true
+L["Search"] = true
+L["No settings found."] = true
+L["More settings match; add words to narrow the search."] = true
+L["Type words from a setting's name or description and press Enter. Click a result to go to its page."] = true
