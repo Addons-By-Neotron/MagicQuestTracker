@@ -81,6 +81,27 @@ mod.DUNGEON_RARE_NPCS = {
    [269104] = { "Moontouched Wanderer" },
    [269111] = { "Gortek the Apprentice", "Gortek" },
    [269151] = { "Sabella No-Eyes", "Sabella" },
+   [260468] = { "\"Pyromancer\" Braxton", "Pyromancer Braxton" },
+}
+
+-- Each dungeon's rares (by instance ID), for those that aren't bosses in
+-- its lock info: they're still listed, and credited when looted.
+mod.DUNGEON_INSTANCE_RARES = {
+   [33] = { 3872 },                                   -- Shadowfang Keep
+   [34] = { 1720 },                                   -- The Stockade
+   [43] = { 5912 },                                   -- Wailing Caverns
+   [47] = { 4425, 4842 },                             -- Razorfen Kraul
+   [90] = { 6228 },                                   -- Gnomeregan
+   [129] = { 7354 },                                  -- Razorfen Downs
+   [189] = { 6490, 6488, 6489 },                      -- Scarlet Monastery
+   [209] = { 10082, 10080, 10081 },                   -- Zul'Farrak
+   [229] = { 9219, 9218, 9217, 10376, 9596, 9718, 10263, 10509 },  -- Blackrock Spire
+   [329] = { 10558, 10393, 10809 },                   -- Stratholme
+   [429] = { 11467 },                                 -- Dire Maul
+   [2970] = { 260468, 264177, 264172 },
+   [2974] = { 269104, 250034, 247412, 269151, 269111 },  -- Blackmaw Hold
+   [2999] = { 255699 },
+   [3039] = { 262716 },
 }
 
 -- The bosses of DUNGEON_WINGS (Data.lua), by English name: their names in
