@@ -338,6 +338,8 @@ function mod:OnEnable()
       end)
       self:RegisterEvent("BOSS_KILL", function(_, _, encounterName)
          mod:RecordBossKill(encounterName)
+         -- The saved lock (Raid Info) marks it killed: fetch it again.
+         if RequestRaidInfo then RequestRaidInfo() end
       end)
       if CombatLogGetCurrentEventInfo then
          self:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED", function()
@@ -446,6 +448,8 @@ function mod:PLAYER_ENTERING_WORLD(_, isInitialLogin, isReloadingUi)
       self:ResetRunBaselines()
       if not (isInitialLogin or isReloadingUi) then self:OnRunEnter() end
       self:LearnBossNames()
+      -- The saved locks (Raid Info) mark the bosses killed before.
+      if IsInInstance() and RequestRaidInfo then RequestRaidInfo() end
    end
    self:MatchBlizzardOnFirstLoad()
    if not self.startupDialogShown then

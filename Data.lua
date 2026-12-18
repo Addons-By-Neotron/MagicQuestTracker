@@ -1738,6 +1738,7 @@ local CurrentRun  -- defined with the run records below
 -- The current dungeon's bosses in the lock info, by name. Set by
 -- SaveEncounters.
 local lockBossNames = {}
+local lockInstanceID  -- the dungeon lockBossNames are of
 
 -- Rares (DUNGEON_RARE_NPCS) by any of their names, the client's included
 -- once learned (LearnBossNames).
@@ -1817,6 +1818,29 @@ local function LockNameOfNPC(npcID)
    end
 end
 
+--- Calls fn(name, npcID) for the dungeon's rares that aren't bosses in its
+--- lock info (DUNGEON_INSTANCE_RARES): named as the client calls them once
+--- learned, else in English.
+local function ForEachOffLockRare(instanceID, fn)
+   if instanceID ~= lockInstanceID then return end
+   for _, npcID in ipairs(mod.DUNGEON_INSTANCE_RARES[instanceID] or EMPTY) do
+      if not LockNameOfNPC(npcID) then
+         fn(ClientNpcNames()[npcID] or mod.DUNGEON_RARE_NPCS[npcID][1], npcID)
+      end
+   end
+end
+
+--- The name a rare's kill is recorded under: its lock info name, or its
+--- off-lock name in this dungeon; nil when it isn't one of its rares.
+local function RareNameOfNPC(npcID)
+   local name = LockNameOfNPC(npcID)
+   if name then return name end
+   ForEachOffLockRare(lockInstanceID, function(rareName, rareID)
+      if rareID == npcID then name = rareName end
+   end)
+   return name
+end
+
 --- The loot window's sources: a rare boss looted counts as killed.
 function mod:CheckRunLoot()
    if not IsInInstance() or not (GetNumLootItems and GetLootSourceInfo) then return end
@@ -1824,7 +1848,7 @@ function mod:CheckRunLoot()
       local guid = GetLootSourceInfo(slot)
       if guid and not issecretvalue(guid) then
          local kind, _, _, _, _, npcID = strsplit("-", guid)
-         local boss = kind == "Creature" and LockNameOfNPC(tonumber(npcID))
+         local boss = kind == "Creature" and RareNameOfNPC(tonumber(npcID))
          if boss then RecordRareKill(self, boss) end
       end
    end
@@ -1840,14 +1864,17 @@ function mod:CheckRunUnitDead(unit)
    if issecretvalue(class) or (class ~= "rare" and class ~= "rareelite") then return end
    local run = CurrentRun(self)
    if not run then return end
-   local found
-   for name in pairs(lockBossNames) do
-      if rareNames[name] and not run.bosses[name] then
-         if found then return end  -- more than one: wait for the loot
-         found = name
-      end
+   local found, many
+   local function Candidate(name)
+      if run.bosses[name] then return end
+      if found then many = true end
+      found = name
    end
-   if found then RecordRareKill(self, found) end
+   for name in pairs(lockBossNames) do
+      if rareNames[name] then Candidate(name) end
+   end
+   ForEachOffLockRare(lockInstanceID, Candidate)
+   if found and not many then RecordRareKill(self, found) end  -- else wait for the loot
 end
 
 -- /mqt killdebug: prints every kill signal as it arrives, readable or
@@ -2548,6 +2575,29 @@ local LINGER_TIME = 60
 local lastDungeon
 
 -- The lock's bosses now, kept for after leaving.
+-- Bosses killed by name in the player's saved lock of the instance (Raid
+-- Info), or nil without one. Forever's lock info of the instance inside
+-- never marks kills; the saved lock does (raids at least).
+local function SavedKills(instanceID)
+   if not (GetNumSavedInstances and GetSavedInstanceInfo and GetSavedInstanceEncounterInfo) then return end
+   local difficulty = select(3, GetInstanceInfo())
+   local found
+   for i = 1, GetNumSavedInstances() do
+      local _, _, reset, savedDifficulty, locked, _, _, _, _, _, numEncounters, _, _, mapID = GetSavedInstanceInfo(i)
+      if mapID == instanceID and locked and (reset or 0) > 0 and (numEncounters or 0) > 0 then
+         found = i
+         if savedDifficulty == difficulty then break end
+      end
+   end
+   if not found then return end
+   local killed = {}
+   for j = 1, select(11, GetSavedInstanceInfo(found)) do
+      local boss, _, isKilled = GetSavedInstanceEncounterInfo(found, j)
+      if boss and isKilled and not issecretvalue(boss) then killed[boss] = true end
+   end
+   return killed
+end
+
 local function SaveEncounters(instanceID, name)
    local encounters
    if lastDungeon and lastDungeon.instanceID == instanceID then
@@ -2558,9 +2608,12 @@ local function SaveEncounters(instanceID, name)
    end
    local numEncounters = GetInstanceLockTimeRemaining and select(3, GetInstanceLockTimeRemaining()) or 0
    wipe(lockBossNames)
+   lockInstanceID = instanceID
+   local saved = numEncounters > 0 and SavedKills(instanceID) or EMPTY
    for i = 1, numEncounters do
       local boss, _, isKilled = GetInstanceLockTimeRemainingEncounter(i)
       if boss then
+         isKilled = isKilled or not issecretvalue(boss) and saved[boss]
          tinsert(encounters, { boss, isKilled or false })
          if not issecretvalue(boss) then lockBossNames[boss] = true end
       end
@@ -2751,12 +2804,7 @@ function mod:CollectDungeon()
    -- bosses, and not needed for the run to be done.
    local rares
    local numKilled, numBosses = 0, 0
-   ForEachBoss(encounters, run, wing, wingInfo, function(boss, killed)
-      local isRare = rareNames[boss]
-      if not isRare then
-         numBosses = numBosses + 1
-         if killed then numKilled = numKilled + 1 end
-      end
+   local function AddBoss(boss, killed, isRare)
       if showBosses then
          local objective = new()
          objective.text = format("%d/1 %s", killed and 1 or 0, format(L["%s defeated"], boss))
@@ -2774,6 +2822,18 @@ function mod:CollectDungeon()
             tinsert(dungeon.criteria, objective)
          end
       end
+   end
+   ForEachBoss(encounters, run, wing, wingInfo, function(boss, killed)
+      local isRare = rareNames[boss]
+      if not isRare then
+         numBosses = numBosses + 1
+         if killed then numKilled = numKilled + 1 end
+      end
+      AddBoss(boss, killed, isRare)
+   end)
+   ForEachOffLockRare(instanceID, function(rare, npcID)
+      local english = self.DUNGEON_RARE_NPCS[npcID][1]
+      AddBoss(rare, run.bosses[rare] or run.bosses[english] or false, true)
    end)
    local done = numBosses > 0 and numKilled == numBosses
    if done then dungeon.stage = 2 end
