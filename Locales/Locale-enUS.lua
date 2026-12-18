@@ -560,3 +560,5 @@ L["Search"] = true
 L["No settings found."] = true
 L["More settings match; add words to narrow the search."] = true
 L["Type words from a setting's name or description and press Enter. Click a result to go to its page."] = true
+L["Settings search"] = true
+L["The settings window (/mqt config) has a Search page at the end of its list. Type a word and press Enter to find the settings that mention it, then click one to go to its page."] = true

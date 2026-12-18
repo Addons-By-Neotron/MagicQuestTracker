@@ -1082,6 +1082,8 @@ local WHATS_NEW = {
       nil, nil,
       nil,
       function() return mod.IS_FOREVER end },
+   { L["Settings search"],
+      L["The settings window (/mqt config) has a Search page at the end of its list. Type a word and press Enter to find the settings that mention it, then click one to go to its page."] },
 }
 
 local LATEST_ID = #WHATS_NEW
